@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src https://api.openai.com; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Генератор картинок</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310a37f'/%3E%3Cpath d='M7 23l6-8 4 5 3-3 5 6z' fill='white'/%3E%3Ccircle cx='21' cy='10' r='3' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body class="locked">
+<div id="app">
+  <aside id="sidebar">
+    <div class="side-head">
+      <button id="new-chat" class="btn side-new"></button>
+      <button id="collapse" class="icon-btn" title="Свернуть панель"></button>
+    </div>
+    <div id="chat-list"></div>
+    <div class="side-foot"><button id="clear-history" class="btn ghost small">Очистить историю</button></div>
+  </aside>
+  <div id="scrim"></div>
+  <div id="main">
+    <header id="topbar">
+      <button id="menu" class="icon-btn" title="История"></button>
+      <div class="brand">Генератор картинок</div>
+      <div class="spacer"></div>
+      <div id="session-cost" class="pill" title="Стоимость за сессию">Сессия: $0.0000</div>
+      <div id="key-status" class="pill ok" title="Ключ расшифрован и хранится только в памяти"></div>
+      <button id="lock-btn" class="icon-btn" title="Заблокировать"></button>
+      <button id="settings-btn" class="icon-btn" title="Настройки"></button>
+      <button id="theme-btn" class="icon-btn" title="Тема"></button>
+    </header>
+    <main id="feed-wrap">
+      <div id="empty"><h1>Что нарисуем?</h1><p>Опишите картинку, перетащите или вставьте референсы (Ctrl+V). Ссылайтесь на них в промпте: Image 1, Image 2…</p></div>
+      <div id="feed"></div>
+    </main>
+    <div id="composer-wrap">
+      <div id="composer">
+        <div id="refs"></div>
+        <div class="row">
+          <button id="attach" class="icon-btn" title="Добавить картинки"></button>
+          <textarea id="prompt" rows="1" placeholder="Опишите картинку…" aria-label="Промпт"></textarea>
+          <button id="send" class="send" title="Отправить"></button>
+        </div>
+      </div>
+      <div class="hint">Enter — отправить, Shift+Enter — новая строка</div>
+    </div>
+  </div>
+</div>
+
+<section id="settings" hidden>
+  <div class="panel">
+    <div class="panel-head"><h2>Настройки</h2><button id="settings-close" class="icon-btn"></button></div>
+    <div class="panel-body">
+      <label>Модель
+        <select id="s-model"></select>
+        <input id="s-custom-model" type="text" placeholder="id модели" hidden>
+      </label>
+      <label>Качество <select id="s-quality"></select></label>
+      <label>Размер
+        <select id="s-size"></select>
+        <input id="s-custom-size" type="text" placeholder="например 1344x768" hidden>
+        <span id="s-size-err" class="err"></span>
+      </label>
+      <div class="two">
+        <label>Вариантов (n) <input id="s-n" type="number" min="1" max="4"></label>
+        <label>Формат <select id="s-format"><option>png</option><option>jpeg</option><option>webp</option></select></label>
+      </div>
+      <div class="two">
+        <label class="check"><input id="s-down" type="checkbox"> Уменьшать референсы до</label>
+        <label>px <input id="s-maxpx" type="number" min="256" max="8192" step="64"></label>
+      </div>
+      <h3>Безопасность</h3>
+      <label>Автоблокировка, минут <input id="s-autolock" type="number" min="1" max="720"></label>
+      <label class="check"><input id="s-remember" type="checkbox"> Запомнить ключ в этом браузере</label>
+      <label>Текущий пароль <input id="s-pw-old" type="password" autocomplete="current-password"></label>
+      <label>Новый пароль (необязательно) <input id="s-pw-new" type="password" autocomplete="new-password"></label>
+      <label>Новый API-ключ (необязательно) <input id="s-key-new" type="password" autocomplete="off"></label>
+      <span id="s-sec-msg" class="err"></span>
+      <div class="btns">
+        <button id="s-save-sec" class="btn primary">Сохранить пароль / ключ</button>
+        <button id="s-forget" class="btn danger">Забыть ключ и пароль</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="lock" aria-live="polite">
+  <form id="lock-form" class="lock-card" autocomplete="off">
+    <div class="logo"></div>
+    <h2 id="lock-title"></h2>
+    <p id="lock-sub" class="muted"></p>
+    <label>Пароль <input id="l-pw" type="password" autocomplete="current-password" required></label>
+    <label class="setup-only">Повторите пароль <input id="l-pw2" type="password" autocomplete="new-password"></label>
+    <label class="setup-only">API-ключ OpenAI <input id="l-key" type="password" placeholder="sk-…" autocomplete="off"></label>
+    <label class="check setup-only"><input id="l-remember" type="checkbox" checked> Запомнить ключ в этом браузере</label>
+    <div id="l-err" class="err"></div>
+    <button id="l-submit" class="btn primary wide" type="submit">Продолжить</button>
+  </form>
+</section>
+
+<div id="lightbox" hidden><img alt=""></div>
+<div id="drop" hidden><div>Отпустите, чтобы добавить</div></div>
+<div id="toasts"></div>
+<input id="file" type="file" accept="image/*" multiple hidden>
+</body>
+</html>
